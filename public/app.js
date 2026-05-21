@@ -1,4 +1,5 @@
-const API = '/api/products';
+const BASE = window.BASE || '';
+const API = BASE + '/api/products';
 
 // ====== State ======
 let products = [];
@@ -108,7 +109,7 @@ function renderProductList() {
       (p) => `
     <div class="product-card" data-id="${p.id}">
       ${p.cover_image
-        ? `<img class="card-img" src="/uploads/${p.cover_image}" alt="${escHtml(p.name)}" loading="lazy">`
+        ? `<img class="card-img" src="${BASE}/uploads/${p.cover_image}" alt="${escHtml(p.name)}" loading="lazy">`
         : `<div class="card-img-placeholder">📷</div>`
       }
       <div class="card-body">
@@ -229,7 +230,7 @@ function renderPreviews() {
   for (const img of existingImages) {
     html += `
       <div class="preview-item">
-        <img src="/uploads/${img.filename}" alt="">
+        <img src="${BASE}/uploads/${img.filename}" alt="">
         <button class="preview-remove" data-action="existing" data-id="${img.id}">✕</button>
       </div>`;
   }
@@ -318,7 +319,7 @@ async function showDetail(id) {
       <div class="detail-gallery" id="detailGallery">
         ${detailProduct.images.length === 0 ? '<p style="color:var(--text-secondary);font-size:0.85rem;">暂无图片</p>' : ''}
         ${detailProduct.images.map((img, i) => `
-          <img src="/uploads/${img.filename}" alt="" data-index="${i}">
+          <img src="${BASE}/uploads/${img.filename}" alt="" data-index="${i}">
         `).join('')}
       </div>
       <div class="detail-add-images">
@@ -419,7 +420,7 @@ function closeImageViewer() {
 
 function showViewerImage() {
   const img = viewerImages[viewerIndex];
-  $('#viewerImage').src = `/uploads/${img.filename}`;
+  $('#viewerImage').src = `${BASE}/uploads/${img.filename}`;
   $('#viewerCounter').textContent = `${viewerIndex + 1} / ${viewerImages.length}`;
   $('.viewer-prev').style.display = viewerImages.length > 1 ? '' : 'none';
   $('.viewer-next').style.display = viewerImages.length > 1 ? '' : 'none';
