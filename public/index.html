@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>商品图片共享</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <h1 class="logo">Gift Images</h1>
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="搜索商品名称..." autocomplete="off">
+    <button id="searchClear" class="btn-icon" title="清除">✕</button>
+  </div>
+  <button id="btnAdd" class="btn-primary">+ 添加</button>
+</header>
+
+<main id="productList" class="product-grid"></main>
+
+<div id="emptyState" class="empty-state" style="display:none">
+  <div class="empty-icon">📷</div>
+  <p>还没有商品，点击"+ 添加"开始吧</p>
+</div>
+
+<!-- 商品表单弹窗 -->
+<div id="formModal" class="modal" style="display:none">
+  <div class="modal-backdrop"></div>
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 id="formTitle">添加商品</h2>
+      <button class="btn-icon modal-close">✕</button>
+    </div>
+    <form id="productForm">
+      <input type="hidden" id="formId">
+      <label>商品名称 <span class="required">*</span></label>
+      <input type="text" id="formName" required placeholder="输入商品名称" maxlength="100">
+      <label>描述</label>
+      <textarea id="formDesc" rows="3" placeholder="输入描述（可选）" maxlength="500"></textarea>
+      <label>图片 <span id="imageCount" class="hint">(最多10张)</span></label>
+      <div class="upload-area" id="uploadArea">
+        <input type="file" id="fileInput" accept="image/*" multiple style="display:none">
+        <div class="upload-placeholder" id="uploadPlaceholder">
+          <span class="upload-icon">+</span>
+          <span>点击或拖拽上传图片</span>
+        </div>
+        <div class="preview-grid" id="previewGrid"></div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn-secondary modal-close">取消</button>
+        <button type="submit" class="btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 图片查看器 -->
+<div id="imageViewer" class="viewer" style="display:none">
+  <div class="viewer-backdrop"></div>
+  <button class="viewer-close btn-icon">✕</button>
+  <button class="viewer-nav viewer-prev">&lt;</button>
+  <img id="viewerImage" src="" alt="">
+  <button class="viewer-nav viewer-next">&gt;</button>
+  <div class="viewer-counter" id="viewerCounter"></div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
