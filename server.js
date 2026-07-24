@@ -12,6 +12,12 @@ app.use('/api/products', require('./routes/products'));
 
 app.use((err, _req, res, _next) => {
   console.error(err);
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(400).json({ error: '文件大小不能超过 5MB' });
+  }
+  if (err.message && err.message.includes('仅支持')) {
+    return res.status(400).json({ error: err.message });
+  }
   res.status(500).json({ error: err.message || '服务器错误' });
 });
 

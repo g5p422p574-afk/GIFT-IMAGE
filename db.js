@@ -20,15 +20,22 @@ db.exec(`
     product_id INTEGER NOT NULL,
     filename TEXT NOT NULL,
     original_name TEXT NOT NULL,
+    media_type TEXT NOT NULL DEFAULT 'image',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
   );
 `);
 
+const imageColumns = db.prepare('PRAGMA table_info(images)').all().map((col) => col.name);
+if (!imageColumns.includes('media_type')) {
+  db.exec("ALTER TABLE images ADD COLUMN media_type TEXT NOT NULL DEFAULT 'image'");
+}
+
 const stmts = {
   searchProducts: db.prepare(`
     SELECT p.*,
-      (SELECT filename FROM images WHERE product_id = p.id ORDER BY id ASC LIMIT 1) AS cover_image,
+      (SELECT filename FROM images WHERE product_id = p.id AND media_type = 'image' ORDER BY id ASC LIMIT 1) AS cover_image,
+      (SELECT media_type FROM images WHERE product_id = p.id AND media_type = 'image' ORDER BY id ASC LIMIT 1) AS cover_media_type,
       (SELECT COUNT(*) FROM images WHERE product_id = p.id) AS image_count
     FROM products p
     WHERE p.name LIKE ?
@@ -51,7 +58,8 @@ const stmts = {
   deleteProduct: db.prepare('DELETE FROM products WHERE id = ?'),
 
   insertImage: db.prepare(`
-    INSERT INTO images (product_id, filename, original_name) VALUES (@product_id, @filename, @original_name)
+    INSERT INTO images (product_id, filename, original_name, media_type)
+    VALUES (@product_id, @filename, @original_name, @media_type)
   `),
 
   getImage: db.prepare('SELECT * FROM images WHERE id = ?'),

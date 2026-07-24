@@ -365,10 +365,23 @@ body {
   overflow: hidden;
 }
 
-.preview-item img {
+.preview-item img,
+.preview-item video {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.video-badge {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 0.68rem;
+  line-height: 1;
 }
 
 .preview-item .preview-remove {
@@ -402,16 +415,23 @@ body {
   margin: 16px 0;
 }
 
-.detail-gallery img {
-  width: 100%;
+.detail-media {
+  position: relative;
   aspect-ratio: 1;
-  object-fit: cover;
   border-radius: 8px;
+  overflow: hidden;
   cursor: pointer;
   transition: transform 0.15s;
 }
 
-.detail-gallery img:active {
+.detail-gallery img,
+.detail-gallery video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.detail-media:active {
   transform: scale(0.95);
 }
 
@@ -473,12 +493,18 @@ body {
   inset: 0;
 }
 
-.viewer img {
+.viewer img,
+.viewer video {
   max-width: 90vw;
   max-height: 85vh;
   object-fit: contain;
   user-select: none;
   -webkit-user-select: none;
+}
+
+#viewerMedia {
+  position: relative;
+  z-index: 1;
 }
 
 .viewer-close {

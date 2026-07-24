@@ -5,6 +5,8 @@ const API = BASE + '/api/products';
 let products = [];
 let selectedFiles = [];
 let existingImages = [];
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const ALLOWED_EXTENSIONS = /\.(jpg|jpeg|png|gif|webp|bmp|mp4|webm|ogg|mov)$/i;
 
 // ====== DOM refs ======
 const $ = (sel) => document.querySelector(sel);
@@ -88,7 +90,10 @@ async function deleteProduct(id) {
 
 async function addImages(productId, formData) {
   const res = await fetch(`${API}/${productId}/images`, { method: 'POST', body: formData });
-  if (!res.ok) throw new Error('上传失败');
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error || '上传失败');
+  }
   return res.json();
 }
 
@@ -128,6 +133,21 @@ function renderProductList() {
 function escHtml(s) {
   const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   return String(s).replace(/[&<>"']/g, (c) => map[c]);
+}
+
+function isVideo(media) {
+  return media && (media.media_type === 'video' || (media.type && media.type.startsWith('video/')));
+}
+
+function isAllowedMedia(file) {
+  return (file.type.startsWith('image/') || file.type.startsWith('video/')) && ALLOWED_EXTENSIONS.test(file.name);
+}
+
+function mediaThumbHtml(media, src, attrs = '') {
+  if (isVideo(media)) {
+    return `<video src="${src}" muted playsinline preload="metadata" ${attrs}></video><span class="video-badge">Video</span>`;
+  }
+  return `<img src="${src}" alt="" ${attrs}>`;
 }
 
 // ====== Search ======
@@ -199,9 +219,16 @@ uploadArea.addEventListener('drop', (e) => {
 
 function addFiles(files) {
   for (const f of files) {
-    if (!f.type.startsWith('image/')) continue;
+    if (!isAllowedMedia(f)) {
+      toast('仅支持图片或视频文件');
+      continue;
+    }
+    if (f.size > MAX_FILE_SIZE) {
+      toast('文件大小不能超过 5MB');
+      continue;
+    }
     if (selectedFiles.length + existingImages.length >= 10) {
-      toast('最多10张图片');
+      toast('最多10个附件');
       break;
     }
     selectedFiles.push(f);
@@ -230,7 +257,7 @@ function renderPreviews() {
   for (const img of existingImages) {
     html += `
       <div class="preview-item">
-        <img src="${BASE}/uploads/${img.filename}" alt="">
+        ${mediaThumbHtml(img, `${BASE}/uploads/${img.filename}`)}
         <button class="preview-remove" data-action="existing" data-id="${img.id}">✕</button>
       </div>`;
   }
@@ -238,7 +265,7 @@ function renderPreviews() {
     const url = URL.createObjectURL(selectedFiles[i]);
     html += `
       <div class="preview-item">
-        <img src="${url}" alt="">
+        ${mediaThumbHtml(selectedFiles[i], url)}
         <button class="preview-remove" data-action="new" data-index="${i}">✕</button>
       </div>`;
   }
@@ -299,6 +326,23 @@ productForm.addEventListener('submit', async (e) => {
 // ====== Product Detail Modal ======
 let detailProduct = null;
 
+function appendValidFiles(formData, files) {
+  let count = 0;
+  for (const f of files) {
+    if (!isAllowedMedia(f)) {
+      toast('仅支持图片或视频文件');
+      continue;
+    }
+    if (f.size > MAX_FILE_SIZE) {
+      toast('文件大小不能超过 5MB');
+      continue;
+    }
+    formData.append('images', f);
+    count++;
+  }
+  return count;
+}
+
 async function showDetail(id) {
   detailProduct = await getProduct(id);
   const modal = document.createElement('div');
@@ -317,16 +361,18 @@ async function showDetail(id) {
         <div class="detail-time">更新于 ${formatDate(detailProduct.updated_at)}</div>
       </div>
       <div class="detail-gallery" id="detailGallery">
-        ${detailProduct.images.length === 0 ? '<p style="color:var(--text-secondary);font-size:0.85rem;">暂无图片</p>' : ''}
+        ${detailProduct.images.length === 0 ? '<p style="color:var(--text-secondary);font-size:0.85rem;">暂无附件</p>' : ''}
         ${detailProduct.images.map((img, i) => `
-          <img src="${BASE}/uploads/${img.filename}" alt="" data-index="${i}">
+          <div class="detail-media" data-index="${i}">
+            ${mediaThumbHtml(img, `${BASE}/uploads/${img.filename}`)}
+          </div>
         `).join('')}
       </div>
       <div class="detail-add-images">
         <div class="upload-area" id="detailUploadArea">
-          <input type="file" id="detailFileInput" accept="image/*" multiple style="display:none">
+          <input type="file" id="detailFileInput" accept="image/*,video/*" multiple style="display:none">
           <div class="upload-placeholder" id="detailUploadPlaceholder">
-            <span>+ 追加图片</span>
+            <span>+ 追加图片/视频</span>
           </div>
         </div>
       </div>
@@ -359,9 +405,9 @@ async function showDetail(id) {
   });
 
   // Gallery click → open viewer
-  modal.querySelectorAll('#detailGallery img').forEach((img) => {
-    img.addEventListener('click', () => {
-      openImageViewer(detailProduct.images, Number(img.dataset.index));
+  modal.querySelectorAll('#detailGallery .detail-media').forEach((item) => {
+    item.addEventListener('click', () => {
+      openImageViewer(detailProduct.images, Number(item.dataset.index));
     });
   });
 
@@ -376,27 +422,24 @@ async function showDetail(id) {
   duArea.addEventListener('drop', async (e) => {
     e.preventDefault();
     duArea.style.borderColor = '';
-    const files = Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/'));
-    if (files.length === 0) return;
     const fd = new FormData();
-    files.forEach((f) => fd.append('images', f));
+    if (appendValidFiles(fd, e.dataTransfer.files) === 0) return;
     await addImages(detailProduct.id, fd);
     modal.remove();
     document.body.style.overflow = '';
     showDetail(detailProduct.id);
     fetchProducts(searchInput.value.trim());
-    toast('图片已添加');
+    toast('附件已添加');
   });
   duInput.addEventListener('change', async () => {
-    if (duInput.files.length === 0) return;
     const fd = new FormData();
-    Array.from(duInput.files).forEach((f) => fd.append('images', f));
+    if (appendValidFiles(fd, duInput.files) === 0) return;
     await addImages(detailProduct.id, fd);
     modal.remove();
     document.body.style.overflow = '';
     showDetail(detailProduct.id);
     fetchProducts(searchInput.value.trim());
-    toast('图片已添加');
+    toast('附件已添加');
   });
 }
 
@@ -420,7 +463,10 @@ function closeImageViewer() {
 
 function showViewerImage() {
   const img = viewerImages[viewerIndex];
-  $('#viewerImage').src = `${BASE}/uploads/${img.filename}`;
+  const src = `${BASE}/uploads/${img.filename}`;
+  $('#viewerMedia').innerHTML = isVideo(img)
+    ? `<video src="${src}" controls autoplay playsinline></video>`
+    : `<img src="${src}" alt="">`;
   $('#viewerCounter').textContent = `${viewerIndex + 1} / ${viewerImages.length}`;
   $('.viewer-prev').style.display = viewerImages.length > 1 ? '' : 'none';
   $('.viewer-next').style.display = viewerImages.length > 1 ? '' : 'none';

@@ -38,12 +38,12 @@
       <input type="text" id="formName" required placeholder="输入商品名称" maxlength="100">
       <label>描述</label>
       <textarea id="formDesc" rows="3" placeholder="输入描述（可选）" maxlength="500"></textarea>
-      <label>图片 <span id="imageCount" class="hint">(最多10张)</span></label>
+      <label>附件 <span id="imageCount" class="hint">(最多10个，单个不超过5MB)</span></label>
       <div class="upload-area" id="uploadArea">
-        <input type="file" id="fileInput" accept="image/*" multiple style="display:none">
+        <input type="file" id="fileInput" accept="image/*,video/*" multiple style="display:none">
         <div class="upload-placeholder" id="uploadPlaceholder">
           <span class="upload-icon">+</span>
-          <span>点击或拖拽上传图片</span>
+          <span>点击或拖拽上传图片/视频</span>
         </div>
         <div class="preview-grid" id="previewGrid"></div>
       </div>
@@ -60,7 +60,7 @@
   <div class="viewer-backdrop"></div>
   <button class="viewer-close btn-icon">✕</button>
   <button class="viewer-nav viewer-prev">&lt;</button>
-  <img id="viewerImage" src="" alt="">
+  <div id="viewerMedia"></div>
   <button class="viewer-nav viewer-next">&gt;</button>
   <div class="viewer-counter" id="viewerCounter"></div>
 </div>
